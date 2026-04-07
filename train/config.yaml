@@ -1,0 +1,69 @@
+# Context World Model — Training Configuration
+# Target: LoRA fine-tune on Qwen2.5-1.5B-Instruct
+# Budget: $100-150 CAD (~4-8 hours on A100)
+
+# --- Base Model ---
+model:
+  name: "Qwen/Qwen2.5-1.5B-Instruct"
+  fallback: "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+  dtype: "bfloat16"
+  max_seq_length: 4096
+  trust_remote_code: true
+
+# --- LoRA Configuration ---
+lora:
+  r: 64 # rank — higher = more capacity, more VRAM
+  lora_alpha: 128 # scaling factor (typically 2x rank)
+  lora_dropout: 0.05
+  target_modules: # Qwen2.5 attention + MLP
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+# --- Training ---
+training:
+  output_dir: "./checkpoints/cwm-v1"
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 4 # effective batch size = 16
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  logging_steps: 10
+  eval_strategy: "steps"
+  eval_steps: 100
+  save_strategy: "steps"
+  save_steps: 200
+  save_total_limit: 3
+  bf16: true
+  gradient_checkpointing: true # saves VRAM
+  dataloader_num_workers: 4
+  report_to: "none" # set to "wandb" if you want tracking
+
+# --- Data ---
+data:
+  train_file: "data/generated/augmented_train.jsonl"
+  val_file: "data/generated/augmented_val.jsonl"
+  chat_template: "qwen" # uses model's native chat template
+
+# --- Hardware Estimates ---
+# RTX 3060 (12GB): batch_size=1, gradient_accumulation=16, ~8-12 hours
+# A100 (80GB): batch_size=4, gradient_accumulation=4, ~1-2 hours
+# H100 (80GB): batch_size=8, gradient_accumulation=2, ~30-60 min
+
+# --- RunPod Configuration ---
+runpod:
+  gpu: "NVIDIA A100 80GB"
+  estimated_hours: 2
+  estimated_cost_usd: 3.00 # ~$1.50/hr for A100 on RunPod
+  estimated_cost_cad: 4.20
+  docker_image: "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
+  volume_size_gb: 50 # model + data + checkpoints
