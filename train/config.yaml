@@ -49,9 +49,12 @@ training:
   report_to: "none" # set to "wandb" if you want tracking
 
 # --- Data ---
+# Option A: hand-generated from wiki (2,803 trajectories, free, fast)
+# Option B: DataDesigner-generated (5,000-20,000 trajectories, costs API tokens)
+# Option C: both combined (merge before training)
 data:
-  train_file: "data/generated/augmented_train.jsonl"
-  val_file: "data/generated/augmented_val.jsonl"
+  train_file: "data/generated/datadesigner_train.jsonl" # switch to augmented_train.jsonl for hand-generated
+  val_file: "data/generated/datadesigner_val.jsonl" # switch to augmented_val.jsonl for hand-generated
   chat_template: "qwen" # uses model's native chat template
 
 # --- Hardware Estimates ---
