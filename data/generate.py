@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Context World Model — Training Data Generator
+Context World Model - Training Data Generator
 
 Reads wiki articles from ALEX WIKI and generates training trajectories
 in JSONL chat format for fine-tuning.
 
 Usage:
-    python generate.py --wiki-path ~/Desktop/ALEX\ WIKI/wiki --output data/generated/trajectories.jsonl
+    python generate.py --wiki-path "~/Desktop/ALEX WIKI/wiki" --output data/generated/trajectories.jsonl
 """
 
 import json

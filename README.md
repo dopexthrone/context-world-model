@@ -1,128 +1,145 @@
 # Context World Model
 
-**The first model trained to treat structured context as a world model.**
+Structured context can act as a world model for agents.
 
-A fine-tuned 1.5B parameter language model that navigates, retrieves, ingests, and maintains a postcode-addressed knowledge base — predicting state transitions over structured context rather than pixels or tokens.
+This repository is the thesis and prototype for a context-world-model training loop: a small model learns to navigate, retrieve, ingest, lint, and predict over a postcode-addressed knowledge base. The target domain is not physical simulation. The target domain is agent memory, planning, and verification over structured context.
 
-## The Thesis
+## Abstract
 
-Nobody has published the connection between three converging fields:
+Agents already operate inside structured context: repository files, notes, specs, memory ledgers, issue threads, run logs, and task artifacts. This project treats those structures as state, then trains and evaluates model behavior over explicit state transitions.
 
-1. **World models** predict future states from current state + action (Ha & Schmidhuber 2018, LeCun JEPA 2022, Dreamer, CWM)
-2. **Context engineering** treats structured files as the substrate agents operate on (Manus, Anthropic, Karpathy wiki)
-3. **Semantic addressing** gives knowledge deterministic coordinates rather than embedding-based retrieval (postcodes, grid cells)
+The central claim is narrow:
 
-**A postcode-addressed wiki IS a world model.** It represents states (content at addresses), enables prediction (what's missing), supports planning (what to ingest next), and tracks transitions (operations log). SimuRA (CMU, 2025) formally proved natural language is a valid world model representation. "From Word to World" (2025) showed 7B models achieve 99.87% accuracy as world models for structured domains.
-
-This project trains a small model to be the first purpose-built context world model.
-
-## Architecture
-
-```
-Base model:  Qwen2.5-1.5B-Instruct (MIT license)
-Method:      LoRA fine-tune (rank 64, alpha 128)
-Data:        ~20K trajectories generated from 34 wiki articles + synthetic augmentation
-Tasks:       NAVIGATE, RETRIEVE, INGEST, LINT, PREDICT
-Eval:        Postcode accuracy, content faithfulness, format compliance
-Training:    ~2 hours on A100 80GB (~$4 USD)
+```text
+context engineering becomes world-model engineering
+when context has addressable state, typed actions, transition records,
+planning queries, and verification boundaries.
 ```
 
-## The 5-Axis Postcode System
+The prototype uses postcode-addressed markdown as the state substrate. A model receives current state plus an action and must emit the next useful state view: relevant addresses, retrieved content, proposed ingestion slots, structural gaps, or missing knowledge.
 
-Every piece of knowledge has a deterministic address: `DOMAIN.TYPE.NN`
+## Repository Role
 
-| Domain | Scope                            |
-| ------ | -------------------------------- |
-| RS     | Research Synthesis               |
-| PF     | Personal Profile                 |
-| ML     | Motherlabs                       |
-| AI     | AI Research                      |
-| PJ     | Projects                         |
-| DEV    | Software Development (synthetic) |
-| BIZ    | Business Operations (synthetic)  |
-| MKT    | Marketing (synthetic)            |
-| OPS    | Operations (synthetic)           |
+This repo owns the research claim and training prototype.
 
-## Five Task Types
+- `paper/THESIS.md` defines the thesis.
+- `data/` generates trajectories from a postcode-addressed corpus.
+- `train/` contains the LoRA fine-tuning path.
+- `eval/` contains the held-out evaluation harness.
+- `docs/ARCHITECTURE.md` maps the state/action/transition graph.
 
-| Task         | Input                  | Output                                   |
-| ------------ | ---------------------- | ---------------------------------------- |
-| **NAVIGATE** | Natural language query | Relevant postcodes + summaries           |
-| **RETRIEVE** | Postcode address       | Full article content                     |
-| **INGEST**   | Source description     | Postcode allocation + article draft      |
-| **LINT**     | Current wiki state     | Structural issues (orphans, gaps, stale) |
-| **PREDICT**  | Populated postcodes    | What knowledge is missing                |
+Related repos in the public spine:
+
+- `mc-v2`: semantic compiler harness.
+- `motherforge`: governed runtime-pack compiler kernel.
+- `alex-station`: QRPT interface and prompt-tree proof surface.
+
+## System Graph
+
+```mermaid
+flowchart TD
+  A[Structured context corpus] --> B[Postcode state graph]
+  B --> C[Trajectory generator]
+  C --> D[Training JSONL]
+  D --> E[LoRA fine-tune]
+  E --> F[Context world model]
+  F --> G[NAVIGATE]
+  F --> H[RETRIEVE]
+  F --> I[INGEST]
+  F --> J[LINT]
+  F --> K[PREDICT]
+  G --> L[Agent planning support]
+  H --> L
+  I --> L
+  J --> L
+  K --> L
+```
+
+## State Model
+
+```yaml
+state:
+  address:
+    function: deterministic_coordinate
+    example: RS.25
+  content:
+    function: knowledge_at_coordinate
+  provenance:
+    function: source_and_revision_trace
+  confidence:
+    function: trust_boundary
+  relations:
+    function: navigable_edges
+
+action:
+  navigate:
+    input: natural_language_query
+    output: ranked_addresses
+  retrieve:
+    input: postcode
+    output: content_with_source
+  ingest:
+    input: source_or_note
+    output: proposed_address_and_article
+  lint:
+    input: current_state
+    output: structural_gaps
+  predict:
+    input: populated_state
+    output: missing_or_next_useful_state
+```
+
+## Current Prototype
+
+```text
+base model: Qwen2.5-1.5B-Instruct
+method: LoRA fine-tune
+data: trajectory JSONL generated from postcode-addressed markdown
+tasks: NAVIGATE, RETRIEVE, INGEST, LINT, PREDICT
+eval: postcode accuracy, content faithfulness, format compliance
+status: research prototype
+```
 
 ## Quick Start
 
-### 1. Generate training data
+Generate trajectories:
 
 ```bash
 pip install pyyaml
-python data/generate.py --wiki-path ~/Desktop/ALEX\ WIKI/wiki
+python data/generate.py --wiki-path /path/to/postcode-wiki
 ```
 
-### 2. Train (RunPod A100)
+Train:
 
 ```bash
 pip install -r train/requirements.txt
 python train/train.py --config train/config.yaml
 ```
 
-### 3. Train (local RTX 3060)
-
-```bash
-python train/train.py --config train/config.yaml --batch-size 1 --grad-accum 16
-```
-
-### 4. Evaluate
+Evaluate:
 
 ```bash
 python eval/evaluate.py --model checkpoints/cwm-v1-merged --val data/generated/trajectories_val.jsonl
 ```
 
-## Project Structure
+## Claim Boundaries
 
-```
-context-world-model/
-├── README.md                  this file
-├── data/
-│   ├── format.md              training data format specification
-│   ├── generate.py            trajectory generator (wiki → JSONL)
-│   └── generated/             output directory (gitignored)
-├── train/
-│   ├── config.yaml            training hyperparameters
-│   ├── train.py               LoRA fine-tuning script
-│   └── requirements.txt       Python dependencies
-├── eval/
-│   └── evaluate.py            evaluation on held-out data
-├── model/
-│   └── MODEL_CARD.md          model documentation (post-training)
-└── paper/
-    └── THESIS.md              the publishable thesis
-```
+This is:
 
-## Cost
+- a research prototype
+- a context-engineering thesis
+- a training-data and evaluation scaffold
+- a bridge between world models, agent memory, and semantic addressing
 
-| Hardware                   | Time          | Cost     |
-| -------------------------- | ------------- | -------- |
-| RunPod A100 80GB           | ~2 hours      | ~$4 USD  |
-| RunPod H100                | ~1 hour       | ~$4 USD  |
-| Local RTX 3060 12GB        | ~8-12 hours   | Free     |
-| Total with 3 training runs | ~6 hours A100 | ~$12 USD |
+This is not yet:
 
-## Related Work
-
-- [SimuRA](https://arxiv.org/abs/2507.23773) — natural language as discrete latent space for world models
-- [From Word to World](https://arxiv.org/abs/2512.18832) — 7B model as 99.87% accurate world model
-- [CWM](https://arxiv.org/abs/2510.02387) — Meta FAIR's code world model with execution tracing
-- [Karpathy LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) — compilation architecture for knowledge
-- [V-JEPA 2](https://arxiv.org/abs/2506.09985) — prediction in representation space, not pixel space
+- a general-purpose world model
+- a finished benchmark result
+- a production agent memory service
+- a claim that vector retrieval is obsolete
 
 ## License
 
-MIT
+Source-available, all rights reserved. See `LICENSE`, `NOTICE`, and `PROVENANCE.md`.
 
-## Author
-
-Alex Roze — [alexrozex](https://github.com/alexrozex)
+The code and writing are public for reading, inspection, citation, and non-commercial evaluation. Commercial use, redistribution, model training on the contents, hosted-service reuse, and relicensing require written permission from Alex Roze / Motherlabs.

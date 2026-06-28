@@ -2,7 +2,7 @@
 
 ## Abstract
 
-We propose that structured, postcode-addressed context documents constitute a world model for AI agents operating in knowledge-intensive domains. While world models have been studied extensively for physical simulation (Ha & Schmidhuber 2018, LeCun JEPA 2022, DreamerV3), robotics (V-JEPA 2), and code execution (CWM, Meta FAIR 2025), no prior work frames structured context engineering as world modeling. We demonstrate that a postcode-addressed markdown wiki satisfies the formal requirements of a world model: state representation, action-conditioned prediction, and planning support. We train a 1.5B parameter model via LoRA fine-tuning on ~20K trajectories generated from a 34-article wiki, achieving [TBD]% accuracy on postcode navigation, [TBD]% on content retrieval, and [TBD]% on format-compliant ingestion. The biological precedent of hippocampal grid cells encoding abstract conceptual spaces (Peer et al., 2020) suggests that coordinate-based semantic addressing is convergent with how biological intelligence organizes non-spatial knowledge.
+We propose that structured, postcode-addressed context can function as a world model for agents operating in knowledge-intensive domains. A context world model represents state as addressable context, receives typed actions, predicts useful next-state views, and preserves provenance for verification. The prototype in this repository trains a 1.5B parameter model via LoRA fine-tuning on trajectories generated from a postcode-addressed markdown corpus. The current result is a research scaffold, not a finished benchmark claim: evaluation targets include postcode navigation, content faithfulness, ingestion format compliance, structural linting, and missing-context prediction.
 
 ## 1. Introduction
 
@@ -16,7 +16,7 @@ Three research lines have converged without being connected:
 
 **Semantic addressing** assigns deterministic coordinates to knowledge rather than relying on embedding-based retrieval. Postcode systems (LAYER.CONCERN.SCOPE.DIMENSION.DOMAIN) give every piece of knowledge an address that encodes what kind of knowledge lives there — unlike vector embeddings where slot 47 has no meaning, or URIs where the address carries no semantic information.
 
-**The connection nobody has published:** A postcode-addressed wiki IS a world model. It represents states (content at addresses), enables prediction (what's missing given current state), supports planning (what to ingest next, what gaps to fill), and tracks transitions (log.md records every state change with provenance).
+**The connection this thesis makes explicit:** A postcode-addressed wiki can satisfy the practical role of a world model for knowledge-work agents. It represents states, enables prediction over missing or relevant context, supports planning, and can track transitions with provenance.
 
 ### 1.2 Formal Justification
 
